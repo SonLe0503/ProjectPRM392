@@ -1,0 +1,47 @@
+﻿using AutoMapper;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ProjectPRM392.DTO;
+using ProjectPRM392.Models;
+
+namespace ProjectPRM392.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]/[action]")]
+    public class OrderDetailController : Controller
+    {
+        private readonly ProjectPrm392Context _context;
+        private readonly IMapper _mapper;
+        public OrderDetailController(ProjectPrm392Context context, IMapper mapper)
+        {
+            _context = context;
+            _mapper = mapper;
+        }
+
+        [HttpGet("{orderId}")]
+        public IActionResult GetOrderDetails(int orderId)
+        {
+            var orderDetails = _context.OrderDetails.Include(od => od.Product)
+                .Where(od => od.OrderId == orderId)
+                .ToList();
+            var result = _mapper.Map<List<OrderDetailDTO>>(orderDetails);
+            return Ok(result);
+        }
+
+        [HttpPost]
+        public IActionResult AddOrderDetail([FromBody] CreateOrderDetailDTO dto, int orderId)
+        {
+            var order = _context.Orders.FirstOrDefault(o => o.OrderId == orderId);
+            if (order == null) return NotFound("Không tìm thấy đơn hàng");
+
+            var detail = _mapper.Map<OrderDetail>(dto);
+            detail.OrderId = orderId;
+
+            _context.OrderDetails.Add(detail);
+            _context.SaveChanges();
+
+            var result = _mapper.Map<OrderDetailDTO>(detail);
+            return Ok(result);
+        }
+    }
+}
